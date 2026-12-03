@@ -12,6 +12,12 @@ export interface DonateCardProps {
   className?: string;
   /** Admin-set poster URL; falls back to the bundled image when absent. */
   imageSrc?: string | null;
+  /**
+   * Fill the parent's height instead of the intrinsic 4:5 frame. Used on the
+   * home page where the card shares a grid row with the (shorter, 21:9) hero and
+   * would otherwise be stretched, leaving dead space below the poster.
+   */
+  fill?: boolean;
 }
 
 /**
@@ -26,16 +32,20 @@ export function DonateCard({
   href = "/support",
   className,
   imageSrc,
+  fill = false,
 }: DonateCardProps) {
   return (
     <div
       className={cn(
         "relative mx-auto w-full max-w-sm overflow-hidden rounded-2xl border bg-card shadow-lg",
+        fill && "h-full",
         className,
       )}
     >
-      {/* 4:5 portrait frame; admin images of other ratios are cover-cropped. */}
-      <div className="relative aspect-[4/5] w-full">
+      {/* 4:5 portrait frame by default; `fill` makes the poster cover the full
+          card height (home page) so a taller grid row leaves no dead space.
+          Admin images of other ratios are cover-cropped either way. */}
+      <div className={cn("relative w-full", fill ? "h-full" : "aspect-[4/5]")}>
         <Image
           src={imageSrc || donatePoster}
           alt="Learned something new? Support FrameForge."

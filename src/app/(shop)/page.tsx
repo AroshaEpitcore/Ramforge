@@ -51,7 +51,12 @@ export default async function HomePage() {
           {/* Hero + promo */}
           <section className="grid gap-4 lg:grid-cols-[1fr_320px]">
             <HeroCarousel banners={banners} />
-            <DonateCard href="/support" className="hidden lg:block" imageSrc={donateImageUrl} />
+            <DonateCard
+              href="/support"
+              className="hidden lg:block"
+              imageSrc={donateImageUrl}
+              fill
+            />
           </section>
 
           {/* Category chips (mobile + quick browse) */}
