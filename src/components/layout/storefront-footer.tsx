@@ -2,14 +2,7 @@ import { Logo } from "@/components/shared/logo";
 import { NewsletterForm } from "@/components/shared/newsletter-form";
 import { siteConfig } from "@/config/site";
 import { footerNav } from "@/config/nav";
-import { AtSign, PlaySquare, Rss } from "lucide-react";
 import Link from "next/link";
-
-const social = [
-  { href: siteConfig.links.twitter, label: "Twitter", icon: AtSign },
-  { href: siteConfig.links.youtube, label: "YouTube", icon: PlaySquare },
-  { href: siteConfig.links.github, label: "GitHub", icon: Rss },
-];
 
 // Computed once at module load (build time) so it isn't a render-time
 // current-time read, which Next's `cacheComponents` prerender disallows.
@@ -54,20 +47,6 @@ export function StorefrontFooter() {
           <p className="text-xs text-muted-foreground">
             © {currentYear} {siteConfig.name}. All rights reserved.
           </p>
-          <div className="flex items-center gap-1">
-            {social.map(({ href, label, icon: Icon }) => (
-              <a
-                key={label}
-                href={href}
-                target="_blank"
-                rel="noreferrer noopener"
-                aria-label={label}
-                className="flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              >
-                <Icon className="size-4" />
-              </a>
-            ))}
-          </div>
         </div>
       </div>
     </footer>
