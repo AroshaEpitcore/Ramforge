@@ -6,6 +6,7 @@ import {
   BarChart3,
   Boxes,
   Clapperboard,
+  Coffee,
   FolderDown,
   FolderTree,
   GraduationCap,
@@ -127,6 +128,7 @@ export const adminNav: NavGroup[] = [
     label: "Orders",
     items: [
       { title: "Orders", href: "/admin/orders", icon: Receipt, permission: "orders:read" },
+      { title: "Donations", href: "/admin/donations", icon: Coffee, permission: "orders:read" },
       { title: "Refunds", href: "/admin/refunds", icon: RotateCcw, permission: "orders:refund" },
     ],
   },

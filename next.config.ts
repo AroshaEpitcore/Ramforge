@@ -9,13 +9,13 @@ const isDev = process.env.NODE_ENV !== "production";
 
 const csp = [
   `default-src 'self'`,
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://js.stripe.com`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://js.stripe.com https://www.paypal.com https://www.sandbox.paypal.com https://www.paypalobjects.com`,
   `style-src 'self' 'unsafe-inline'`,
   `img-src 'self' blob: data: https:`,
   `media-src 'self' blob: https:`,
   `font-src 'self' data:`,
   `connect-src 'self' https://api.stripe.com https:${isDev ? " ws:" : ""}`,
-  `frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://www.youtube-nocookie.com https://www.youtube.com`,
+  `frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://www.youtube-nocookie.com https://www.youtube.com https://www.paypal.com https://www.sandbox.paypal.com`,
   `frame-ancestors 'none'`,
   `base-uri 'self'`,
   `form-action 'self'`,

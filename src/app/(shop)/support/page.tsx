@@ -1,10 +1,11 @@
 import { Container } from "@/components/layout/container";
 import { DonationWidget } from "@/features/support/components/donation-widget";
+import { SupportThanks } from "@/features/support/components/support-thanks";
 import { formatCurrency } from "@/lib/formatters";
 import { buildMetadata } from "@/lib/seo";
-import { getDonationStats, listRecentDonations } from "@/server/queries/donations";
+import { listRecentDonations } from "@/server/queries/donations";
 import { formatDistanceToNow } from "date-fns";
-import { Coffee, Heart } from "lucide-react";
+import { Coffee, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = buildMetadata({
@@ -13,8 +14,13 @@ export const metadata: Metadata = buildMetadata({
     "Enjoying FrameForge? Buy us a coffee — a one-time tip that helps us make more free VFX and compositing lessons.",
 });
 
-// Reads live donation data (supporters wall + stats).
+// Reads live donation data (supporter count + recent supporters).
 export const dynamic = "force-dynamic";
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).slice(0, 2);
+  return parts.map((p) => p[0]?.toUpperCase() ?? "").join("") || "☕";
+}
 
 export default async function SupportPage({
   searchParams,
@@ -22,75 +28,56 @@ export default async function SupportPage({
   searchParams: Promise<{ thanks?: string }>;
 }) {
   const { thanks } = await searchParams;
-  const [stats, supporters] = await Promise.all([getDonationStats(), listRecentDonations()]);
+  const supporters = await listRecentDonations();
 
   return (
     <Container className="py-10">
-      {thanks && (
-        <div className="mb-6 flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/10 p-4">
-          <Heart className="size-5 shrink-0 text-primary" />
-          <p className="text-sm">
-            <span className="font-semibold">Thank you so much!</span> Your support means the world
-            and helps us keep making lessons. ☕
-          </p>
-        </div>
-      )}
+      {thanks && <SupportThanks />}
 
-      <header className="max-w-2xl space-y-3">
-        <p className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">
-          Support FrameForge
-        </p>
-        <h1 className="flex items-center gap-2 text-3xl font-semibold tracking-tight">
-          Buy us a coffee <Coffee className="size-7 text-primary" />
-        </h1>
-        <p className="text-lg text-muted-foreground">
-          FrameForge is built to make VFX education accessible. If our tutorials have helped you, a
-          small one-time tip keeps new lessons coming — no account required.
-        </p>
-        {stats.supporterCount > 0 && (
-          <p className="text-sm text-muted-foreground">
-            Joined by <span className="font-semibold text-foreground">{stats.supporterCount}</span>{" "}
-            {stats.supporterCount === 1 ? "supporter" : "supporters"} so far. Thank you! 💛
-          </p>
-        )}
-      </header>
+      {/* Donation card — full width: amount on the left, PayPal on the right */}
+      <DonationWidget />
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_380px] lg:items-start">
-        {/* Supporters wall */}
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold tracking-tight">Recent supporters</h2>
-          {supporters.length === 0 ? (
-            <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+      {/* Recent supporters — below the card */}
+      <section className="mt-12 space-y-4">
+        <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
+          <Sparkles className="size-5 text-primary" /> Recent supporters
+        </h2>
+        {supporters.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed p-10 text-center">
+            <Coffee className="size-8 text-muted-foreground/60" />
+            <p className="text-sm text-muted-foreground">
               No supporters yet — be the first to buy us a coffee!
-            </div>
-          ) : (
-            <ul className="space-y-3">
-              {supporters.map((s) => (
-                <li key={s.id} className="rounded-xl border bg-card p-4">
+            </p>
+          </div>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {supporters.map((s) => (
+              <li
+                key={s.id}
+                className="flex gap-3 rounded-2xl border bg-card p-4 transition-colors hover:border-primary/30"
+              >
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">
+                  {initials(s.name)}
+                </span>
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="flex min-w-0 items-center gap-2 font-medium">
-                      <Coffee className="size-4 shrink-0 text-primary" />
-                      <span className="truncate">{s.name}</span>
-                    </span>
+                    <span className="truncate font-medium">{s.name}</span>
                     <span className="shrink-0 text-sm font-semibold text-primary tabular-nums">
                       {formatCurrency(s.amount)}
                     </span>
                   </div>
-                  {s.message && <p className="mt-2 text-sm text-muted-foreground">“{s.message}”</p>}
-                  <p className="mt-2 text-xs text-muted-foreground">
+                  {s.message && (
+                    <p className="mt-1 text-sm text-muted-foreground">&ldquo;{s.message}&rdquo;</p>
+                  )}
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {formatDistanceToNow(new Date(s.at), { addSuffix: true })}
                   </p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        {/* Donation widget */}
-        <aside className="lg:sticky lg:top-20">
-          <DonationWidget />
-        </aside>
-      </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </Container>
   );
 }

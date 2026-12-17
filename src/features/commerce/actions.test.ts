@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { db, requireCurrentUser, isPaymentsEnabled, createCheckoutSession } = vi.hoisted(() => ({
+const { db, requireCurrentUser, isPaymentsEnabled } = vi.hoisted(() => ({
   db: {
     course: { findUnique: vi.fn() },
     purchase: { findFirst: vi.fn() },
@@ -8,7 +8,6 @@ const { db, requireCurrentUser, isPaymentsEnabled, createCheckoutSession } = vi.
   },
   requireCurrentUser: vi.fn(),
   isPaymentsEnabled: vi.fn(),
-  createCheckoutSession: vi.fn(),
 }));
 
 vi.mock("@/server/db", () => ({ db }));
@@ -17,7 +16,6 @@ vi.mock("@/server/services/settings", () => ({
   isPaymentsEnabled,
   getVatRatePercent: vi.fn(async () => 0),
 }));
-vi.mock("@/lib/stripe/server", () => ({ createCheckoutSession }));
 vi.mock("@/lib/env", () => ({ env: { NEXT_PUBLIC_APP_URL: "http://localhost:3000" } }));
 
 import { buyCourse } from "./actions";
@@ -72,7 +70,7 @@ describe("buyCourse", () => {
     if (!res.ok) expect(res.error).toMatch(/already own/i);
   });
 
-  it("creates a PENDING order and returns a Stripe checkout URL", async () => {
+  it("creates a PENDING order and returns the in-app checkout URL", async () => {
     db.course.findUnique.mockResolvedValue({
       id: "c1",
       title: "Nuke",
@@ -83,22 +81,15 @@ describe("buyCourse", () => {
     });
     db.purchase.findFirst.mockResolvedValue(null);
     db.order.create.mockResolvedValue({ id: "o1" });
-    createCheckoutSession.mockResolvedValue({ id: "cs_1", url: "https://checkout.stripe/x" });
 
     const res = await buyCourse({ id: "c1", waiverConsent: true });
 
     expect(res.ok).toBe(true);
-    if (res.ok) expect(res.data.url).toBe("https://checkout.stripe/x");
+    if (res.ok) expect(res.data.url).toBe("http://localhost:3000/checkout?order=o1");
     expect(db.order.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ userId: "u1", status: "PENDING", total: 4900 }),
       }),
-    );
-    expect(createCheckoutSession).toHaveBeenCalledWith(
-      expect.objectContaining({ metadata: { orderId: "o1" } }),
-    );
-    expect(db.order.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { stripeCheckoutId: "cs_1" } }),
     );
   });
 });

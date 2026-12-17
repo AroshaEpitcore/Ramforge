@@ -82,6 +82,44 @@ export async function listAllOrders(): Promise<AdminOrderRow[]> {
   }));
 }
 
+// --- Donations -------------------------------------------------------------
+
+export interface AdminDonationRow {
+  id: string;
+  supporter: string;
+  message: string | null;
+  amount: number;
+  currency: string;
+  status: "PENDING" | "PAID";
+  date: string;
+}
+
+/** All "Buy us a coffee" donations, newest first (for the admin donations page). */
+export async function listAllDonations(): Promise<AdminDonationRow[]> {
+  const rows = await db.donation.findMany({
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      supporterName: true,
+      message: true,
+      amount: true,
+      currency: true,
+      status: true,
+      paidAt: true,
+      createdAt: true,
+    },
+  });
+  return rows.map((d) => ({
+    id: d.id,
+    supporter: d.supporterName?.trim() || "Anonymous",
+    message: d.message?.trim() || null,
+    amount: d.amount,
+    currency: d.currency,
+    status: d.status,
+    date: (d.paidAt ?? d.createdAt).toISOString(),
+  }));
+}
+
 // --- Customers -------------------------------------------------------------
 
 export interface AdminCustomerRow {

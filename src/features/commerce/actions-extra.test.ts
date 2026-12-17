@@ -11,11 +11,8 @@ const h = vi.hoisted(() => ({
   requireCurrentUser: vi.fn(),
   isPaymentsEnabled: vi.fn(),
   getVatRatePercent: vi.fn(),
-  createCheckoutSession: vi.fn(),
-  grantOrderAccess: vi.fn(),
+  fulfillOrder: vi.fn(),
   validateCoupon: vi.fn(),
-  redeemCoupon: vi.fn(),
-  sendPurchaseConfirmation: vi.fn(),
 }));
 
 vi.mock("@/server/db", () => ({ db: h.db }));
@@ -24,16 +21,9 @@ vi.mock("@/server/services/settings", () => ({
   isPaymentsEnabled: h.isPaymentsEnabled,
   getVatRatePercent: h.getVatRatePercent,
 }));
-vi.mock("@/lib/stripe/server", () => ({ createCheckoutSession: h.createCheckoutSession }));
 vi.mock("@/lib/env", () => ({ env: { NEXT_PUBLIC_APP_URL: "http://localhost:3000" } }));
-vi.mock("@/server/services/entitlements", () => ({ grantOrderAccess: h.grantOrderAccess }));
-vi.mock("@/server/services/coupons", () => ({
-  validateCoupon: h.validateCoupon,
-  redeemCoupon: h.redeemCoupon,
-}));
-vi.mock("@/server/services/order-notifications", () => ({
-  sendPurchaseConfirmation: h.sendPurchaseConfirmation,
-}));
+vi.mock("@/server/services/orders", () => ({ fulfillOrder: h.fulfillOrder }));
+vi.mock("@/server/services/coupons", () => ({ validateCoupon: h.validateCoupon }));
 
 import { buyBundle, buyVideo, previewCoupon } from "./actions";
 
@@ -47,8 +37,7 @@ beforeEach(() => {
   h.db.purchase.findFirst.mockResolvedValue(null);
   h.db.order.create.mockResolvedValue({ id: "o1" });
   h.db.order.update.mockResolvedValue({});
-  h.createCheckoutSession.mockResolvedValue({ id: "cs_1", url: "https://checkout/x" });
-  h.grantOrderAccess.mockResolvedValue({ ok: true });
+  h.fulfillOrder.mockResolvedValue(true);
 });
 
 describe("buyVideo — rentals", () => {
@@ -135,16 +124,12 @@ describe("VAT", () => {
     const order = h.db.order.create.mock.calls[0][0].data;
     expect(order.taxTotal).toBe(1000);
     expect(order.total).toBe(6000);
-    expect(h.createCheckoutSession).toHaveBeenCalledWith(
-      expect.objectContaining({
-        lines: expect.arrayContaining([expect.objectContaining({ amountMinor: 1000 })]),
-      }),
-    );
+    if (res.ok) expect(res.data.url).toBe("http://localhost:3000/checkout?order=o1");
   });
 });
 
 describe("free via 100% coupon", () => {
-  it("grants access directly without Stripe", async () => {
+  it("fulfils the order directly without a payment step", async () => {
     h.db.course.findUnique.mockResolvedValue({
       id: "c1",
       title: "C",
@@ -164,9 +149,7 @@ describe("free via 100% coupon", () => {
     const res = await buyCourse({ id: "c1", waiverConsent: true, couponCode: "FREE" });
     expect(res.ok).toBe(true);
     if (res.ok) expect(res.data.url).toContain("/order-confirmation?order=");
-    expect(h.createCheckoutSession).not.toHaveBeenCalled();
-    expect(h.grantOrderAccess).toHaveBeenCalledWith("o1");
-    expect(h.redeemCoupon).toHaveBeenCalledWith("cp1");
+    expect(h.fulfillOrder).toHaveBeenCalledWith("o1");
   });
 });
 

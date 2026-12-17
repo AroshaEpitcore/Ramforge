@@ -42,6 +42,11 @@ export const env = createEnv({
     STRIPE_SECRET_KEY: z.string().min(1).default("stripe-secret-key-not-set"),
     STRIPE_WEBHOOK_SECRET: z.string().min(1).default("stripe-webhook-secret-not-set"),
 
+    // PayPal (server-side). `sandbox` = test money, `live` = real money.
+    PAYPAL_ENVIRONMENT: z.enum(["sandbox", "live"]).default("sandbox"),
+    PAYPAL_CLIENT_SECRET: z.string().min(1).default("paypal-secret-not-set"),
+    PAYPAL_WEBHOOK_ID: z.string().min(1).default("paypal-webhook-id-not-set"),
+
     // Transactional email
     EMAIL_FROM: z.string().email().optional(),
     RESEND_API_KEY: z.string().optional(),
@@ -73,6 +78,8 @@ export const env = createEnv({
   client: {
     NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1).default("stripe-publishable-key-not-set"),
+    // PayPal client id — public by design (ships to the browser to render buttons).
+    NEXT_PUBLIC_PAYPAL_CLIENT_ID: z.string().min(1).default("paypal-client-id-not-set"),
   },
   /**
    * Destructure here so Next.js can statically inline `NEXT_PUBLIC_*` values.
@@ -85,6 +92,9 @@ export const env = createEnv({
     AUTH_URL: process.env.AUTH_URL,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+    PAYPAL_ENVIRONMENT: process.env.PAYPAL_ENVIRONMENT,
+    PAYPAL_CLIENT_SECRET: process.env.PAYPAL_CLIENT_SECRET,
+    PAYPAL_WEBHOOK_ID: process.env.PAYPAL_WEBHOOK_ID,
     EMAIL_FROM: process.env.EMAIL_FROM,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     VIDEO_PROVIDER: process.env.VIDEO_PROVIDER,
@@ -101,6 +111,7 @@ export const env = createEnv({
     NEON_STORAGE_BUCKET: process.env.NEON_STORAGE_BUCKET,
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
+    NEXT_PUBLIC_PAYPAL_CLIENT_ID: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID,
   },
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,
   emptyStringAsUndefined: true,

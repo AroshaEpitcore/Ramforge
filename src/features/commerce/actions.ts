@@ -2,12 +2,11 @@
 
 import { siteConfig } from "@/config/site";
 import { env } from "@/lib/env";
-import { createCheckoutSession } from "@/lib/stripe/server";
+import { capturePaypalOrder, createPaypalOrder, isPaypalConfigured } from "@/lib/paypal/server";
 import { db } from "@/server/db";
 import { requireCurrentUser } from "@/server/current-user";
-import { grantOrderAccess } from "@/server/services/entitlements";
-import { redeemCoupon, validateCoupon } from "@/server/services/coupons";
-import { sendPurchaseConfirmation } from "@/server/services/order-notifications";
+import { validateCoupon } from "@/server/services/coupons";
+import { fulfillOrder } from "@/server/services/orders";
 import { getVatRatePercent, isPaymentsEnabled } from "@/server/services/settings";
 import type { ActionResult } from "@/types";
 import { z } from "zod";
@@ -77,28 +76,77 @@ async function startCheckout(opts: {
     select: { id: true },
   });
 
-  // Free after discount → grant immediately, no Stripe (which rejects $0).
+  // Free after discount → grant immediately, no payment needed.
   if (grandTotal <= 0) {
-    await db.order.update({ where: { id: order.id }, data: { status: "PAID" } });
-    await grantOrderAccess(order.id);
-    if (opts.couponId) await redeemCoupon(opts.couponId);
-    await sendPurchaseConfirmation(order.id);
+    await fulfillOrder(order.id);
     return { ok: true, data: { url: `${base()}/order-confirmation?order=${order.id}` } };
   }
 
-  const session = await createCheckoutSession({
-    lines: [
-      { name: opts.title, amountMinor: opts.finalPrice },
-      ...(taxTotal > 0 ? [{ name: `VAT (${vatRate}%)`, amountMinor: taxTotal }] : []),
-    ],
-    customerEmail: opts.userEmail,
-    successUrl: `${base()}/order-confirmation?session_id={CHECKOUT_SESSION_ID}`,
-    cancelUrl: `${base()}${opts.cancelPath}`,
-    metadata: { orderId: order.id },
-  });
-  await db.order.update({ where: { id: order.id }, data: { stripeCheckoutId: session.id } });
-  if (!session.url) return fail("Could not start checkout. Please try again.");
-  return { ok: true, data: { url: session.url } };
+  // Paid → send the buyer to the in-app PayPal checkout page for this order.
+  return { ok: true, data: { url: `${base()}/checkout?order=${order.id}` } };
+}
+
+/**
+ * PayPal store checkout — step 1 of 2. Creates a PayPal order for a PENDING
+ * Order that belongs to the current user, tagged with `order:<id>` via
+ * `custom_id`. Returns the PayPal order id for the PayPal Buttons to approve.
+ */
+export async function createOrderPaypalPayment(
+  orderId: string,
+): Promise<ActionResult<{ orderId: string }>> {
+  if (!orderId || typeof orderId !== "string") return fail("Missing order.");
+  try {
+    if (!isPaypalConfigured()) return fail("PayPal isn’t connected yet.");
+    const user = await requireCurrentUser();
+    const order = await db.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, userId: true, status: true, total: true },
+    });
+    if (!order || order.userId !== user.id) return fail("Order not found.");
+    if (order.status === "PAID") return fail("This order is already paid.");
+    if (order.total <= 0) return fail("Nothing to pay on this order.");
+
+    const { orderId: paypalOrderId } = await createPaypalOrder({
+      amountMinor: order.total,
+      customId: `order:${order.id}`,
+      description: `${siteConfig.name} order #${order.id.slice(0, 8)}`,
+    });
+    return { ok: true, data: { orderId: paypalOrderId } };
+  } catch (e) {
+    if (e instanceof Error && e.message === "UNAUTHENTICATED")
+      return fail("Please sign in to pay.");
+    console.error("createOrderPaypalPayment failed", e);
+    return fail("Could not start the PayPal payment. Please try again.");
+  }
+}
+
+/**
+ * PayPal store checkout — step 2 of 2. Captures the approved order, reads our
+ * Order id back from `custom_id`, and fulfils it (mark PAID + grant access +
+ * send email) right away so it works on localhost. The webhook repeats this in
+ * production as an idempotent backup. Returns our Order id for the redirect.
+ */
+export async function captureOrderPaypalPayment(
+  paypalOrderId: string,
+): Promise<ActionResult<{ orderId: string }>> {
+  if (!paypalOrderId || typeof paypalOrderId !== "string") return fail("Missing PayPal order id.");
+  try {
+    const result = await capturePaypalOrder(paypalOrderId);
+    const customId = result.customId ?? "";
+    const orderId = customId.startsWith("order:") ? customId.slice("order:".length) : null;
+    // The order status is "COMPLETED" even for a declined card — only the capture
+    // status tells us money actually moved, so gate fulfilment on that.
+    if (result.captureStatus !== "COMPLETED" || !orderId) {
+      return fail(
+        "Your card was declined or the payment didn’t go through. Please try another card.",
+      );
+    }
+    await fulfillOrder(orderId);
+    return { ok: true, data: { orderId } };
+  } catch (e) {
+    console.error("captureOrderPaypalPayment failed", e);
+    return fail("Could not confirm the PayPal payment. Please try again later.");
+  }
 }
 
 /** Validate a coupon against a course/video and return the resulting price. */
