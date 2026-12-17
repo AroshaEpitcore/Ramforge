@@ -14,12 +14,12 @@ export function BlogList({ posts, className }: { posts: BlogPost[]; className?: 
             href={`/blog/${post.slug}`}
             className="group flex items-center gap-4 p-4 transition-colors hover:bg-accent/40"
           >
-            <div className="relative aspect-square size-20 shrink-0 overflow-hidden rounded-md">
+            <div className="relative aspect-square size-24 shrink-0 overflow-hidden rounded-md">
               <Image
                 src={post.thumbnailUrl}
                 alt={post.title}
                 fill
-                sizes="80px"
+                sizes="96px"
                 className="object-cover"
               />
             </div>
