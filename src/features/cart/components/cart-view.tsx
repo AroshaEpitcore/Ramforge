@@ -7,11 +7,9 @@ import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/componen
 import { EmptyState } from "@/components/ui/empty-state";
 import { Separator } from "@/components/ui/separator";
 import { formatCurrency } from "@/lib/formatters";
-import { mockCartLines } from "@/mocks";
 import { selectCartSubtotal, useCartStore } from "@/stores/cart-store";
 import { ArrowRight, ShoppingCart } from "lucide-react";
 import Link from "next/link";
-import { useEffect } from "react";
 
 const TAX_RATE = 0.2; // Demo VAT rate for digital goods.
 
@@ -19,14 +17,6 @@ export function CartView() {
   const lines = useCartStore((s) => s.lines);
   const subtotal = useCartStore(selectCartSubtotal);
   const removeLine = useCartStore((s) => s.removeLine);
-  const addLine = useCartStore((s) => s.addLine);
-
-  // Demo-only: seed the cart so the page is reviewable. Remove in production.
-  useEffect(() => {
-    if (useCartStore.getState().lines.length === 0) {
-      mockCartLines.forEach(addLine);
-    }
-  }, [addLine]);
 
   if (lines.length === 0) {
     return (
