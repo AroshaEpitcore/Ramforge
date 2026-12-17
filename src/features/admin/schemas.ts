@@ -150,6 +150,12 @@ export const bundleSchema = z.object({
   slug: z.string().trim().max(80).optional(),
   description: z.string().trim().min(1, "Enter a description").max(2000),
   thumbnailUrl: z.string().trim().optional(),
+  driveUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => v === "" || /^https?:\/\//i.test(v), "Enter a valid URL (https://…)")
+    .optional(),
   priceMajor: z.number().min(0).max(100000),
   status: z.enum(["DRAFT", "PUBLISHED", "ARCHIVED"]),
   videoIds: z.array(z.string()),

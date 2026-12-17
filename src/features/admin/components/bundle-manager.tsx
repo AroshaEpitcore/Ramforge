@@ -178,6 +178,7 @@ function BundleFormDialog({
   const [slug, setSlug] = useState(editing?.slug ?? "");
   const [description, setDescription] = useState(editing?.description ?? "");
   const [thumbnailUrl, setThumbnailUrl] = useState(editing?.thumbnailUrl ?? "");
+  const [driveUrl, setDriveUrl] = useState(editing?.driveUrl ?? "");
   const [priceMajor, setPriceMajor] = useState(editing ? editing.price / 100 : 0);
   const [status, setStatus] = useState<Status>(editing?.status ?? "DRAFT");
   const [selected, setSelected] = useState<string[]>(editing?.videoIds ?? []);
@@ -195,6 +196,7 @@ function BundleFormDialog({
       slug,
       description,
       thumbnailUrl,
+      driveUrl,
       priceMajor: Number(priceMajor) || 0,
       status,
       videoIds: selected,
@@ -250,6 +252,21 @@ function BundleFormDialog({
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
+          <div className="grid gap-2">
+            <Label htmlFor="bn-drive">Google Drive URL (optional)</Label>
+            <Input
+              id="bn-drive"
+              type="url"
+              placeholder="https://drive.google.com/…"
+              value={driveUrl}
+              onChange={(e) => setDriveUrl(e.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              When set, clicking this bundle&apos;s card opens this link in a new tab instead of the
+              bundle page.
+            </p>
+          </div>
+
           <div className="grid gap-2 sm:max-w-xs">
             <Label>Status</Label>
             <Select value={status} onValueChange={(v) => setStatus(v as Status)}>

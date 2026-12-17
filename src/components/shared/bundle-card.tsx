@@ -11,6 +11,11 @@ export function BundleCard({ bundle, className }: { bundle: Bundle; className?: 
   const effectivePrice = bundle.salePrice ?? bundle.price;
   const savePercent = discountPercent(bundle.valuePrice, effectivePrice);
 
+  // When a bundle has an external (e.g. Google Drive) URL, the card links there
+  // and opens in a new tab; otherwise it goes to the internal bundle page.
+  const href = bundle.driveUrl || `/bundles/${bundle.slug}`;
+  const externalProps = bundle.driveUrl ? { target: "_blank", rel: "noopener noreferrer" } : {};
+
   return (
     <article
       className={cn(
@@ -18,10 +23,7 @@ export function BundleCard({ bundle, className }: { bundle: Bundle; className?: 
         className,
       )}
     >
-      <Link
-        href={`/bundles/${bundle.slug}`}
-        className="relative block aspect-video overflow-hidden"
-      >
+      <Link href={href} {...externalProps} className="relative block aspect-video overflow-hidden">
         {bundle.thumbnailUrl ? (
           <Image
             src={bundle.thumbnailUrl}
@@ -52,7 +54,8 @@ export function BundleCard({ bundle, className }: { bundle: Bundle; className?: 
       <div className="flex flex-1 flex-col gap-2 p-4">
         <h3 className="leading-snug font-semibold">
           <Link
-            href={`/bundles/${bundle.slug}`}
+            href={href}
+            {...externalProps}
             className="line-clamp-1 after:absolute after:inset-0"
           >
             {bundle.title}

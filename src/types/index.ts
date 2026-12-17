@@ -146,6 +146,8 @@ export interface Bundle {
   slug: string;
   description: string;
   thumbnailUrl: string;
+  /** Optional external URL (e.g. Google Drive). When set, the card links here. */
+  driveUrl?: string | null;
   videoIds: string[];
   videoCount: number;
   /** Bundle price in minor units (typically < sum of parts). */

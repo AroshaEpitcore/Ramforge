@@ -11,6 +11,7 @@ type BundleWithVideos = {
   slug: string;
   description: string;
   thumbnailUrl: string | null;
+  driveUrl: string | null;
   price: number;
   salePrice: number | null;
   videos: {
@@ -39,6 +40,7 @@ function toBundle(b: BundleWithVideos): Bundle {
     slug: b.slug,
     description: b.description,
     thumbnailUrl,
+    driveUrl: b.driveUrl,
     videoIds: members.map((v) => v.id),
     videoCount: members.length,
     price: b.price,
@@ -87,6 +89,7 @@ export interface AdminBundleRow {
   slug: string;
   description: string;
   thumbnailUrl: string | null;
+  driveUrl: string | null;
   price: number;
   status: "DRAFT" | "PUBLISHED" | "ARCHIVED";
   videoCount: number;
@@ -102,6 +105,7 @@ export async function listBundlesForAdmin(): Promise<AdminBundleRow[]> {
       slug: true,
       description: true,
       thumbnailUrl: true,
+      driveUrl: true,
       price: true,
       status: true,
       videos: { orderBy: { position: "asc" }, select: { videoId: true } },
@@ -113,6 +117,7 @@ export async function listBundlesForAdmin(): Promise<AdminBundleRow[]> {
     slug: b.slug,
     description: b.description,
     thumbnailUrl: b.thumbnailUrl,
+    driveUrl: b.driveUrl,
     price: b.price,
     status: b.status,
     videoCount: b.videos.length,

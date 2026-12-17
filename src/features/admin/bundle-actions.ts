@@ -34,6 +34,7 @@ export async function saveBundle(raw: unknown): Promise<ActionResult<{ id: strin
       slug: slugify(d.slug || d.title),
       description: d.description,
       thumbnailUrl: d.thumbnailUrl && d.thumbnailUrl.trim() ? d.thumbnailUrl.trim() : null,
+      driveUrl: d.driveUrl && d.driveUrl.trim() ? d.driveUrl.trim() : null,
       price: Math.round(d.priceMajor * 100),
       status: d.status,
     };
