@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { submitContactMessage } from "@/features/contact/actions";
 import { contactSchema, type ContactValues } from "@/features/contact/schemas";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -24,7 +25,11 @@ export function ContactForm() {
   });
 
   const onSubmit = async (values: ContactValues) => {
-    await new Promise((r) => setTimeout(r, 600));
+    const res = await submitContactMessage(values);
+    if (!res.ok) {
+      toast.error("Could not send", { description: res.error });
+      return;
+    }
     toast.success("Message sent", { description: `Thanks ${values.name}, we'll be in touch.` });
     form.reset();
   };

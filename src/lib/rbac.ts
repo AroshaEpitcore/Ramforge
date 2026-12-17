@@ -31,6 +31,7 @@ export const PERMISSIONS = [
   // People
   "customers:read",
   "reviews:moderate",
+  "contact:manage",
   "users:manage",
   "roles:manage",
   // Ops
@@ -75,11 +76,19 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "access:read",
     "customers:read",
     "reviews:moderate",
+    "contact:manage",
     "reports:read",
     "activity:read",
   ],
   CONTENT_UPLOADER: ["videos:read", "videos:create", "videos:update", "videos:upload"],
-  SUPPORT_STAFF: ["orders:read", "access:grant", "access:revoke", "access:read", "customers:read"],
+  SUPPORT_STAFF: [
+    "orders:read",
+    "access:grant",
+    "access:revoke",
+    "access:read",
+    "customers:read",
+    "contact:manage",
+  ],
   CUSTOMER: [],
 };
 

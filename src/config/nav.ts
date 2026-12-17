@@ -10,6 +10,7 @@ import {
   FolderTree,
   GraduationCap,
   Image,
+  Inbox,
   KeyRound,
   LayoutDashboard,
   Library,
@@ -134,6 +135,7 @@ export const adminNav: NavGroup[] = [
     items: [
       { title: "Customers", href: "/admin/customers", icon: Users, permission: "customers:read" },
       { title: "Access grants", href: "/admin/access", icon: KeyRound, permission: "access:read" },
+      { title: "Messages", href: "/admin/contact", icon: Inbox, permission: "contact:manage" },
     ],
   },
   {
